@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Native QR · Scanner</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f3f5f2; color: #112c27; }
+  main { width: min(100% - 32px, 580px); margin: 6vh auto; }
+  header, .actions { display: flex; align-items: center; gap: 12px; }
+  header { justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 1.5rem; margin: 0; letter-spacing: -.04em; }
+  small { font-size: .875rem; color: #48625d; }
+  .preview { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3;
+    background: #102a26; border-radius: 20px; overflow: hidden; color: #cef6db; }
+  .preview > * { position: absolute; }
+  video, canvas { width: 100%; height: 100%; object-fit: contain; }
+  .actions { margin-block: 16px; }
+  button, label { text-align: center; flex: 1; cursor: pointer; font: inherit; font-weight: 600;
+    background: #06604c; color: white; border: none; padding: 12px 4px; border-radius: 12px; }
+  label { background: #dce7e1; color: #112c27; }
+  label:focus-within, button:focus-visible { outline: 3px solid #1467b6; outline-offset: 3px; }
+  input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  output { display: block; margin: 24px 0; font-family: ui-monospace, monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main>
+  <header><h1>Native QR</h1><small>Processed on this device</small></header>
+  <div class="preview">
+    <video muted playsinline hidden aria-label="Camera preview"></video>
+    <canvas hidden aria-label="Selected image"></canvas>
+    <span>Camera off</span>
+  </div>
+  <div class="actions">
+    <button type="button">Start camera</button>
+    <label>Open image<input type="file" accept="image/*"></label>
+  </div>
+  <div aria-live="polite"><small id="status">Start the camera or open a QR image.</small>
+    <output></output>
+  </div>
+</main>
+<script type="module" src="./app.js"></script>
+</html>
