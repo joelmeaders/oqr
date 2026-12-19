@@ -1,10 +1,11 @@
 import { decode, type Point, type QrResult } from "./decode.js";
 
 export interface ScannerOptions {
-  /** Fires once per visible payload, or again after a second out of view. */
+  /** Reports a changed payload immediately. Repeated text is suppressed until a scan misses it for at least a second. */
   onScan: (result: QrResult) => void;
   /** Runtime capture errors. Permission and startup errors reject start(). */
   onError?: (error: unknown) => void;
+  /** Positive scan rate limit. Defaults to 12 attempts per second. */
   maxScansPerSecond?: number;
 }
 
@@ -15,6 +16,7 @@ function cameras(): MediaDevices {
   return navigator.mediaDevices;
 }
 
+/** Reads QR symbols from a video preview. Call stop() before removing the video. */
 export class QrScanner {
   private readonly interval: number;
   private readonly context: CanvasRenderingContext2D;
@@ -27,6 +29,7 @@ export class QrScanner {
   private lastText?: string;
   private lastSeen = 0;
 
+  /** Bind a preview element and callbacks. Camera permission is requested by start(). */
   constructor(private readonly video: HTMLVideoElement, private readonly options: ScannerOptions) {
     const rate = options.maxScansPerSecond ?? 12;
     if (!Number.isFinite(rate) || rate <= 0) throw new RangeError("Expected a positive scan rate");
@@ -37,13 +40,17 @@ export class QrScanner {
     this.context = context;
   }
 
-  /** Does not request permission. Browser labels may be empty before the first start. */
+  /** List video inputs without requesting permission. Labels may be empty until permission is granted. */
   static async listCameras(): Promise<MediaDeviceInfo[]> {
     const devices = await cameras().enumerateDevices();
     return devices.filter(device => device.kind === "videoinput");
   }
 
-  /** Start or switch cameras. A later start() or stop() cancels pending activation. */
+  /**
+   * Start the preferred rear camera or switch to an exact device ID.
+   * Rejects on permission, camera or playback failure. A later start() or stop()
+   * supersedes this request and releases any stream granted after cancellation.
+   */
   async start({ deviceId }: { deviceId?: string } = {}): Promise<void> {
     this.stop();
     const session = new AbortController();
@@ -89,6 +96,7 @@ export class QrScanner {
     this.lastText = undefined;
   }
 
+  /** Resume a paused preview. A stopped scanner needs start() instead. */
   resume(): void {
     this.paused = false;
     this.nextScan = 0;

@@ -1,3 +1,4 @@
+/** Positive integer dimensions in pixels, with one grayscale byte or four RGBA bytes per pixel. */
 export interface QrImage {
   readonly width: number;
   readonly height: number;
