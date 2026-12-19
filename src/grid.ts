@@ -2,10 +2,13 @@ import { recoverData, type ErrorCorrection } from "./blocks.js";
 import { parsePayload } from "./payload.js";
 
 export interface QrPayload {
+  /** Decoded segment text. Unlabelled byte segments use UTF-8 when valid, otherwise Latin-1. */
   readonly text: string;
   /** Segment bytes before text conversion. Numeric and alphanumeric use ASCII. */
   readonly bytes: Uint8Array;
+  /** Standard QR version, from 1 (21 × 21 modules) to 40 (177 × 177). */
   readonly version: number;
+  /** Correction level encoded in the symbol, independent of the damage observed. */
   readonly errorCorrection: ErrorCorrection;
 }
 
@@ -136,7 +139,12 @@ function extract(grid: Uint8Array, size: number, version: number, mask: number):
   return words.subarray(0, bit >> 3);
 }
 
-/** Read a square row-major grid, dark = 1, with the quiet zone removed. */
+/**
+ * Read a square grid in standard orientation, with finder patterns at the top
+ * left, top right and bottom left. Supply one byte per module in row-major
+ * order (dark = 1, light = 0), without the quiet zone.
+ * @returns The payload without image coordinates, or null for an unreadable grid.
+ */
 export function decodeGrid(grid: Uint8Array): QrPayload | null {
   const size = Math.sqrt(grid.length);
   const version = (size - 17) / 4;

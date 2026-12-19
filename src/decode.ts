@@ -8,7 +8,11 @@ export type { QrImage } from "./binary.js";
 export type { Point } from "./find.js";
 export type { QrResult } from "./sample.js";
 
-/** Decode the first readable QR symbol in a grayscale or RGBA frame. */
+/**
+ * Read the first decodable QR symbol without changing the input pixels.
+ * @returns A payload with source-image corners, or null if no symbol was read.
+ * @throws RangeError for invalid dimensions or an inconsistent pixel buffer length.
+ */
 export function decode(image: QrImage): QrResult | null {
   const binary = binarize(image);
   if (!binary) return null;

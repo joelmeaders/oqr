@@ -1,5 +1,6 @@
 import type { BinaryImage } from "./binary.js";
 
+/** Pixel coordinates measured right and down from the top-left of the source frame. */
 export interface Point {
   readonly x: number;
   readonly y: number;
