@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="oQR">
+  <style>svg{color:#0b1532}@media(prefers-color-scheme:dark){svg{color:white}}</style>
+  <g fill="currentColor" fill-rule="evenodd">
+    <path d="M31 0H69Q100 0 100 31V69Q100 100 69 100H31Q0 100 0 69V31Q0 0 31 0ZM32 21Q21 21 21 32V68Q21 79 32 79H68Q79 79 79 68V32Q79 21 68 21Z"/>
+    <path d="M29 29H71V71H29ZM35 35V65H65V35ZM41 41H59V59H41Z"/>
+  </g>
+</svg>

@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>oQR · Scanner</title>
 <style>
   * { box-sizing: border-box; }
@@ -9,7 +10,7 @@
   main { width: min(100% - 32px, 580px); margin: 6vh auto; }
   header, .actions { display: flex; align-items: center; gap: 12px; }
   header { justify-content: space-between; margin-bottom: 16px; }
-  h1 { font-size: 1.5rem; margin: 0; letter-spacing: -.04em; }
+  h1 { margin: 0; line-height: 0; }
   small { font-size: .875rem; color: #48625d; }
   .preview { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3;
     background: #102a26; border-radius: 20px; overflow: hidden; color: #cef6db; }
@@ -25,7 +26,7 @@
     white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <main>
-  <header><h1>oQR</h1><small>Processed on this device</small></header>
+  <header><h1><img src="./oqr.svg" width="114" height="41" alt="oQR"></h1><small>Processed on this device</small></header>
   <div class="preview">
     <video muted playsinline hidden aria-label="Camera preview"></video>
     <canvas hidden aria-label="Selected image"></canvas>
