@@ -1,0 +1,23 @@
+name: PR title
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  title:
+    name: Conventional Commit title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the squash commit subject
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node <<'JS'
+          if (!/^[a-z][a-z0-9-]*(\([^()\r\n]+\))?!?: \S/.test(process.env.TITLE)) {
+            console.error('Use type(scope): description, e.g. fix(camera): release the stream');
+            process.exitCode = 1;
+          }
+          JS
