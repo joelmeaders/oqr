@@ -40,7 +40,7 @@ for (const engine of [chromium, firefox, webkit]) {
     await t.test("reads native ImageData using the shipped ES modules", async () => {
       const texts = await page.evaluate(async () => {
         const image = canvas.getContext("2d").getImageData(0, 0, 1280, 720);
-        const bundle = await import("/native-qr.js");
+        const bundle = await import("/oqr.js");
         return [qr.decode(image)?.text, bundle.decode(image)?.text];
       });
       assert.deepEqual(texts, ["TEST0006", "TEST0006"]);

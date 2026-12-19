@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode } from "native-qr";
+import { decode } from "oqr";
 import { frame } from "./frame.mjs";
 
 test("reads high-correction tickets at fractional module sizes", () => {
