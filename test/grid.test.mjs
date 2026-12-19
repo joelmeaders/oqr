@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import QRCode from "qrcode";
-import { decodeGrid } from "oqr/decode";
+import { decodeGrid } from "oqr-scanner/decode";
 
 test("reads every Model 2 version, correction level and mask", () => {
   for (let version = 1; version <= 40; version++) {
