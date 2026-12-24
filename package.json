@@ -1,6 +1,6 @@
 {
   "name": "oqr-scanner",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Web-native QR image decoder and camera scanner",
   "type": "module",
   "sideEffects": false,
