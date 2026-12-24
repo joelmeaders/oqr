@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 24.22.3
       - name: Install PDD Kit and pinned verification tools
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/9cd3dc59325208d11eccadfa798da088ab5a37f3/scripts/install.sh -o "$RUNNER_TEMP/install.sh"
           bash "$RUNNER_TEMP/install.sh" --minimal --version 0.0.13
