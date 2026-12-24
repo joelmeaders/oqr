@@ -8,7 +8,7 @@ export interface QrResult extends QrPayload {
 }
 
 function pixel(image: BinaryImage, x: number, y: number): number {
-  if (x < 0 || y < 0 || x >= image.width || y >= image.height) return -1;
+  if (!(x >= 0 && x < image.width && y >= 0 && y < image.height)) return -1;
   return image.pixels[Math.floor(y) * image.width + Math.floor(x)];
 }
 
@@ -43,13 +43,18 @@ interface Projection {
 
 // The three finder centers define the origin and two axes. g and h encode the
 // projective scale change from the origin to the ends of the two axes.
-function projection(image: BinaryImage, triangle: Triangle, size: number, g: number, h: number): Projection {
+function projection(image: BinaryImage, triangle: Triangle, size: number, g: number, h: number): Projection | null {
   const { origin, right, bottom } = triangle;
   const ax = (right.x - origin.x) * (1 + g);
   const ay = (right.y - origin.y) * (1 + g);
   const bx = (bottom.x - origin.x) * (1 + h);
   const by = (bottom.y - origin.y) * (1 + h);
   const span = size - 7;
+  // An affine weight reaches its minimum at a corner. A nonpositive
+  // minimum puts the symbol across or behind the projection horizon.
+  const far = size - 3.5;
+  const minimum = span + Math.min(-3.5 * g, far * g) + Math.min(-3.5 * h, far * h);
+  if (!(minimum > 0) || !Number.isFinite(minimum)) return null;
   return {
     point(x, y) {
       x -= 3.5;
@@ -64,13 +69,15 @@ function projection(image: BinaryImage, triangle: Triangle, size: number, g: num
       x -= 3.5;
       y -= 3.5;
       const weight = span + g * x + h * y;
+      if (!(weight > 0)) return -1;
       const value = pixel(image, origin.x + (ax * x + bx * y) / weight, origin.y + (ay * x + by * y) / weight);
       return value < 0 ? -1 : Number(value === origin.dark);
     },
   };
 }
 
-function read(proj: Projection, size: number): QrResult | null {
+function read(proj: Projection | null, size: number): QrResult | null {
+  if (!proj) return null;
   let misses = 0;
   for (let i = 8; i < size - 8; i++) {
     const expected = 1 - (i & 1);
@@ -88,10 +95,9 @@ function read(proj: Projection, size: number): QrResult | null {
   }
   const payload = decodeGrid(grid);
   if (!payload) return null;
-  return {
-    ...payload,
-    corners: [proj.point(0, 0), proj.point(size, 0), proj.point(size, size), proj.point(0, size)],
-  };
+  const corners = [proj.point(0, 0), proj.point(size, 0), proj.point(size, size), proj.point(0, size)] as const;
+  if (!corners.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) return null;
+  return { ...payload, corners };
 }
 
 // A plausible triangle should project the black rings and white gaps onto
@@ -186,7 +192,7 @@ export function sample(image: BinaryImage, triangle: Triangle): QrResult | null 
     const projected = projection(image, triangle, size, g, h);
     const result = read(projected, size);
     if (result) return result;
-    if (version === 1 || !hasFinders(projected, size)) continue;
+    if (version === 1 || !projected || !hasFinders(projected, size)) continue;
     const target = alignment(projected, size);
     const refined = target && aligned(image, triangle, size, target);
     const corrected = refined && read(refined, size);

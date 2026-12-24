@@ -3,15 +3,14 @@
     "target": "ES2022",
     "module": "NodeNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": [],
-    "outDir": "dist",
-    "rootDir": "src",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noEmitOnError": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "verbatimModuleSyntax": true,
-    "declaration": true
+    "verbatimModuleSyntax": true
   },
-  "include": ["src"]
+  "include": ["src", "test/*.test.ts"]
 }

@@ -41,6 +41,49 @@ test("reads a small off-center symbol in an RGBA frame", () => {
   assert.deepEqual(input.data, before);
 });
 
+test("reports ordered source corners for tilted, rotated symbols", () => {
+  for (const pose of [
+    { version: 5, pitch: 8, angle: 0.36, tiltX: 0.07, tiltY: -0.04 },
+    { version: 10, pitch: 8, angle: -1.92, tiltX: -0.06, tiltY: 0.08, inverted: true },
+    { version: 7, pitch: 9, angle: 2.7, tiltX: 0.09, tiltY: 0.02 },
+  ]) {
+    const cx = 365, cy = 310;
+    const input = frame("TILTED", { ...pose, width: 720, height: 640, cx, cy });
+    const result = decode(input);
+    assert.equal(result?.text, "TILTED");
+    assert.equal(result.version, pose.version);
+    const size = 17 + 4 * pose.version;
+    const cosine = Math.cos(pose.angle), sine = Math.sin(pose.angle);
+    // Invert the renderer's camera ray at the four outer symbol corners.
+    for (const [i, [u, v]] of [[-1, -1], [1, -1], [1, 1], [-1, 1]].entries()) {
+      const scale = pose.pitch * size / (2 * (1 - pose.tiltX * u - pose.tiltY * v));
+      const x = cx + scale * (u * cosine - v * sine);
+      const y = cy + scale * (u * sine + v * cosine);
+      const corner = result.corners[i];
+      const tolerance = pose.pitch * (i === 2 ? 1.25 : 0.25);
+      assert.ok(Math.hypot(corner.x - x, corner.y - y) < tolerance, `v${pose.version} corner ${i}`);
+    }
+  }
+});
+
+test("decodes colors that need both the green weighting and alpha compositing", () => {
+  const palettes = [
+    [[0, 120, 48, 96], [0, 0, 0, 0]],
+    // Both colors have intensity 50 before compositing. Swapping green with
+    // the other active channel makes both colors gray 100 after compositing.
+    [[200, 0, 0, 255], [0, 100, 0, 171]],
+    [[0, 0, 200, 255], [0, 100, 0, 171]],
+  ];
+  for (const [dark, light] of palettes) {
+    const image = frame("ALPHA", { rgba: true });
+    const { data } = image;
+    for (let i = 0; i < data.length; i += 4) data.set(data[i] < 128 ? dark : light, i);
+    const before = data.slice();
+    assert.equal(decode(image)?.text, "ALPHA");
+    assert.deepEqual(data, before);
+  }
+});
+
 test("rejects empty, cropped and transparent images and flags invalid dimensions", () => {
   assert.equal(decode({ width: 640, height: 480, data: new Uint8Array(640 * 480) }), null);
   assert.equal(decode(frame("MISSING", { cx: 0 })), null);

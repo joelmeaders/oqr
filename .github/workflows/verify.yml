@@ -1,0 +1,31 @@
+name: Verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+      - name: Install PDD Kit and pinned verification tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/9cd3dc59325208d11eccadfa798da088ab5a37f3/scripts/install.sh -o "$RUNNER_TEMP/install.sh"
+          bash "$RUNNER_TEMP/install.sh" --minimal --version 0.0.13
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pdd-kit tool lemmascript install
+          pdd-kit tool tla install
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm verify

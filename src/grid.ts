@@ -1,4 +1,6 @@
 import { recoverData, type ErrorCorrection } from "./blocks.js";
+import { closestFormat } from "./format.js";
+import { alignmentCenters, masked } from "./layout.js";
 import { parsePayload } from "./payload.js";
 
 export interface QrPayload {
@@ -12,15 +14,7 @@ export interface QrPayload {
   readonly errorCorrection: ErrorCorrection;
 }
 
-export function alignmentCenters(version: number): number[] {
-  if (version === 1) return [];
-  const intervals = 1 + Math.floor(version / 7);
-  const last = 10 + 4 * version;
-  const step = version === 32 ? 26 : 2 * Math.ceil((last - 6) / (2 * intervals));
-  const centers = [6];
-  for (let i = intervals - 1; i >= 0; i--) centers.push(last - i * step);
-  return centers;
-}
+export { alignmentCenters };
 
 function bch(value: number, generator: number): number {
   const shifted = value << (31 - Math.clz32(generator));
@@ -63,18 +57,9 @@ function readFormat(grid: Uint8Array, size: number): number | null {
     a |= grid[y * size + x] << i;
     b |= grid[i < 8 ? 8 * size + size - 1 - i : (size - 15 + i) * size + 8] << i;
   }
-  let closest: number | null = null;
-  let best = 4;
-  for (let i = 0; i < formats.length; i++) {
-    const errors = Math.min(distance(a, formats[i]), distance(b, formats[i]));
-    if (errors < best) {
-      best = errors;
-      closest = i;
-    } else if (errors === best) {
-      closest = null;
-    }
-  }
-  return closest;
+  const errors = formats.map(format => Math.min(distance(a, format), distance(b, format)));
+  const closest = closestFormat(errors);
+  return closest < 0 ? null : closest;
 }
 
 function reservedModules(size: number, version: number): Uint8Array {
@@ -102,19 +87,6 @@ function reservedModules(size: number, version: number): Uint8Array {
     }
   }
   return reserved;
-}
-
-function masked(x: number, y: number, mask: number): boolean {
-  switch (mask) {
-    case 0: return (x + y) % 2 === 0;
-    case 1: return y % 2 === 0;
-    case 2: return x % 3 === 0;
-    case 3: return (x + y) % 3 === 0;
-    case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
-    case 5: return (x * y) % 6 === 0;
-    case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
-    default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
-  }
 }
 
 function extract(grid: Uint8Array, size: number, version: number, mask: number): Uint8Array {

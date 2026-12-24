@@ -3,3 +3,5 @@ dist/
 demo/app.js
 coverage/
 *.tsbuildinfo
+.lake/
+.pdd-kit/

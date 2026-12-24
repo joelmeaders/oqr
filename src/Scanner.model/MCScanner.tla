@@ -1,0 +1,3 @@
+---- MODULE MCScanner ----
+EXTENDS ScannerClients
+====

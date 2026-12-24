@@ -1,3 +1,5 @@
+import { luminance, threshold } from "./luminance.js";
+
 /** Positive integer dimensions in pixels, with one grayscale byte or four RGBA bytes per pixel. */
 export interface QrImage {
   readonly width: number;
@@ -18,9 +20,7 @@ function grayscale({ width, height, data }: QrImage): Uint8Array | Uint8ClampedA
   if (data.length !== length * 4) throw new RangeError("Expected grayscale or RGBA pixels");
   const gray = new Uint8Array(length);
   for (let i = 0, j = 0; i < length; i++, j += 4) {
-    const intensity = (data[j] + 2 * data[j + 1] + data[j + 2]) >> 2;
-    const alpha = data[j + 3];
-    gray[i] = alpha === 255 ? intensity : 255 - (255 - intensity) * alpha / 255;
+    gray[i] = luminance(data[j], data[j + 1], data[j + 2], data[j + 3]);
   }
   return gray;
 }
@@ -64,12 +64,12 @@ export function binarize(image: QrImage): BinaryImage | null {
           max = Math.max(max, high[y * columns + x]);
         }
       }
-      const threshold = max - min < (lightest - darkest) / 4 ? (darkest + lightest) / 2 : (min + max) / 2;
+      const cutoff = threshold(darkest, lightest, min, max);
       const end = Math.min(width, col * 8 + 8);
       for (let y = row * 8; y < Math.min(height, row * 8 + 8); y++) {
         for (let x = col * 8; x < end; x++) {
           const index = y * width + x;
-          pixels[index] = gray[index] < threshold ? 1 : 0;
+          pixels[index] = gray[index] < cutoff ? 1 : 0;
         }
       }
     }
