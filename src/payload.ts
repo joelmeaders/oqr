@@ -1,3 +1,5 @@
+import { countBits, eciTailBytes, kanjiCode } from "./segments.js";
+
 const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
 const encoding: Record<number, string> = {
   20: "shift_jis", 21: "windows-1250", 22: "windows-1251", 23: "windows-1252",
@@ -29,7 +31,6 @@ export function parsePayload(data: Uint8Array, version: number): { text: string;
     return value;
   }
 
-  const group = version < 10 ? 0 : version < 27 ? 1 : 2;
   const bytes: number[] = [];
   let text = "";
   let eci: number | undefined;
@@ -39,15 +40,17 @@ export function parsePayload(data: Uint8Array, version: number): { text: string;
       if (mode === 0) break;
       if (mode === 7) {
         const first = read(8);
-        if (first < 128) eci = first;
-        else if (first < 192) eci = ((first & 63) << 8) | read(8);
-        else if (first < 224) eci = ((first & 31) << 16) | read(16);
+        const tail = eciTailBytes(first);
+        if (tail === 0) eci = first;
+        else if (tail === 1) eci = (first - 128) * 256 + read(8);
+        else if (tail === 2) eci = (first - 192) * 65536 + read(16);
         else return null;
         continue;
       }
 
+      if (mode !== 1 && mode !== 2 && mode !== 4 && mode !== 8) return null;
+      let count = read(countBits(mode, version));
       if (mode === 1 || mode === 2) {
-        let count = read((mode === 1 ? 10 : 9) + 2 * group);
         let segment = "";
         while (count > 0) {
           if (mode === 1) {
@@ -67,23 +70,17 @@ export function parsePayload(data: Uint8Array, version: number): { text: string;
         }
         text += segment;
         for (const char of segment) bytes.push(char.charCodeAt(0));
-      } else if (mode === 4 || mode === 8) {
+      } else {
         const start = bytes.length;
         if (mode === 4) {
-          const count = read(group === 0 ? 8 : 16);
           for (let i = 0; i < count; i++) bytes.push(read(8));
         } else {
-          const count = read(8 + 2 * group);
           for (let i = 0; i < count; i++) {
-            const code = read(13);
-            const offset = (Math.floor(code / 192) << 8) | (code % 192);
-            const jis = offset + (offset < 0x1f00 ? 0x8140 : 0xc140);
+            const jis = kanjiCode(read(13));
             bytes.push(jis >> 8, jis & 255);
           }
         }
         text += byteText(Uint8Array.from(bytes.slice(start)), mode === 8 ? 20 : eci);
-      } else {
-        return null;
       }
     }
   } catch (error) {

@@ -43,4 +43,8 @@ if (result) console.log(result.text, result.corners);
 
 Run `pnpm install`, then `pnpm demo` to try the camera and image picker or `pnpm test` to run the decoder tests. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commits and PR titles, such as `fix(camera): release the stream after cancellation`. PRs squash into `main` using the PR title.
 
+### Formal verification
+
+[PDD Kit](https://github.com/githubnext/pdd-kit) checks selected decoder operations with Lean and explores camera lifecycle races with TLC. See the [contracts and examples](plans/__plan__.md) and [how to run the checks](research/__research__.md). The proofs cover parts of the decoding pipeline. The camera model bounds the number of starts.
+
 [MIT license](https://github.com/joelmeaders/oqr/blob/main/LICENSE)

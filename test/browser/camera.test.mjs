@@ -79,6 +79,49 @@ for (const engine of [chromium, firefox, webkit]) {
       assert.deepEqual(result, ["ended", true, "NotAllowedError"]);
     });
 
+    await t.test("ignores a superseded playback failure and stops only the owned preview", async () => {
+      const result = await page.evaluate(async () => {
+        const [first, second, foreign] = Array.from({ length: 3 }, () => canvas.captureStream());
+        const firstPlay = Promise.withResolvers();
+        const secondPlay = Promise.withResolvers();
+        const lateFailure = Promise.withResolvers();
+        const ownPlay = Object.getOwnPropertyDescriptor(video, "play");
+        const scanner = new qr.QrScanner(video, { onScan() {} });
+        const states = [];
+        try {
+          const streams = [first, second];
+          navigator.mediaDevices.getUserMedia = async () => streams.shift();
+          let playback = firstPlay;
+          video.play = () => {
+            playback.resolve(video.srcObject);
+            return playback === firstPlay ? lateFailure.promise : Promise.resolve();
+          };
+          const oldStart = scanner.start();
+          if (await firstPlay.promise !== first) throw Error("Wrong first preview");
+          playback = secondPlay;
+          const currentStart = scanner.start();
+          if (await secondPlay.promise !== second) throw Error("Wrong second preview");
+          await currentStart;
+          lateFailure.reject(new Error("Superseded playback"));
+          await oldStart;
+          states.push(first.getTracks()[0].readyState, video.srcObject === second);
+
+          video.srcObject = foreign;
+          scanner.stop();
+          states.push(second.getTracks()[0].readyState, foreign.getTracks()[0].readyState,
+            video.srcObject === foreign);
+          return states;
+        } finally {
+          scanner.stop();
+          foreign.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+          if (ownPlay) Object.defineProperty(video, "play", ownPlay);
+          else delete video.play;
+        }
+      });
+      assert.deepEqual(result, ["ended", true, "ended", "live", true]);
+    });
+
     await t.test("switches cameras, delivers source coordinates, pauses and releases tracks", async () => {
       const devices = await page.evaluate(async () => {
         window.results = [];
@@ -127,6 +170,45 @@ for (const engine of [chromium, firefox, webkit]) {
           constraints[1].video.deviceId, constraints[1].audio];
       });
       assert.deepEqual(state, ["ended", "ended", true, { exact: "rear" }, false]);
+    });
+
+    await t.test("reports a capture failure after releasing the camera and stops scanning", async () => {
+      const state = await page.evaluate(async () => {
+        const stream = canvas.captureStream(24);
+        const track = stream.getVideoTracks()[0];
+        navigator.mediaDevices.getUserMedia = async () => stream;
+        const originalDraw = CanvasRenderingContext2D.prototype.drawImage;
+        const failure = Promise.withResolvers();
+        let failures = 0;
+        const scanner = new qr.QrScanner(video, {
+          onScan() {},
+          onError(error) {
+            failures++;
+            failure.resolve([error.name, track.readyState, video.srcObject === null]);
+          },
+        });
+        CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+          if (source === video) throw new DOMException("Cannot capture this frame", "InvalidStateError");
+          return originalDraw.call(this, source, ...args);
+        };
+        const timer = setInterval(draw, 40);
+        let deadline;
+        try {
+          await scanner.start();
+          const outcome = await Promise.race([
+            failure.promise,
+            new Promise((_, reject) => { deadline = setTimeout(() => reject(Error("No capture failure")), 4000); }),
+          ]);
+          scanner.resume();
+          return [...outcome, failures, video.srcObject === null];
+        } finally {
+          clearTimeout(deadline);
+          clearInterval(timer);
+          scanner.stop();
+          CanvasRenderingContext2D.prototype.drawImage = originalDraw;
+        }
+      });
+      assert.deepEqual(state, ["InvalidStateError", "ended", true, 1, true]);
     });
   });
 }

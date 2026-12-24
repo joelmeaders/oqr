@@ -1,0 +1,12 @@
+{
+  "replay": ["node", "replay.mjs"],
+  "coverage": ["node", "coverage.mjs"],
+  "files": [
+    "src/scanner.ts",
+    "src/Scanner.model/Scanner.tla",
+    "src/Scanner.model/crosscheck/Replay.tla",
+    "src/Scanner.model/crosscheck/Replay.cfg",
+    "src/Scanner.model/crosscheck/replay.mjs",
+    "src/Scanner.model/crosscheck/coverage.mjs"
+  ]
+}

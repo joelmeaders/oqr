@@ -12,8 +12,9 @@
     "./decode": "./dist/decode.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --minify --target=es2022 --format=esm --outfile=dist/oqr.js",
-    "test": "pnpm build && node --test test/*.test.mjs",
+    "build": "tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --minify --target=es2022 --format=esm --outfile=dist/oqr.js",
+    "test": "pnpm build && node --test test/*.test.mjs test/*.test.ts",
+    "verify": "pnpm test && tsc -p tsconfig.json && bash test/verify.sh",
     "test:browser": "pnpm build && node --test test/browser/*.test.mjs",
     "size": "node test/size.mjs",
     "demo": "esbuild demo/main.ts --bundle --format=esm --outfile=demo/app.js --servedir=demo --serve=127.0.0.1:4173",
@@ -21,6 +22,7 @@
   },
   "packageManager": "pnpm@12.21.0",
   "devDependencies": {
+    "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "playwright": "1.65.1",
     "qrcode": "1.5.4",

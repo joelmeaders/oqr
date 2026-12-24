@@ -1,0 +1,4 @@
+*.lean text eol=lf
+*.sh text eol=lf
+src/qr-field-tables.ts text eol=lf
+src/reed-solomon.ts text eol=lf

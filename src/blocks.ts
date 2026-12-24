@@ -1,3 +1,4 @@
+import { interleavedIndex } from "./layout.js";
 import { repair } from "./reed-solomon.js";
 
 export type ErrorCorrection = "L" | "M" | "Q" | "H";
@@ -27,9 +28,9 @@ export function recoverData(words: Uint8Array, version: number, level: ErrorCorr
   for (let b = 0; b < count; b++) {
     const length = b < shortCount ? common : common + 1;
     const block = new Uint8Array(length + parity);
-    for (let i = 0; i < common; i++) block[i] = words[i * count + b];
-    if (length > common) block[common] = words[common * count + b - shortCount];
-    for (let i = 0; i < parity; i++) block[length + i] = words[data.length + i * count + b];
+    for (let i = 0; i < block.length; i++) {
+      block[i] = words[interleavedIndex(b, i, count, shortCount, common)];
+    }
     if (!repair(block, parity)) return null;
     data.set(block.subarray(0, length), offset);
     offset += length;
